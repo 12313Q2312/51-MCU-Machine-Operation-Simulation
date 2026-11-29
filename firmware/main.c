@@ -39,7 +39,9 @@ static __idata FrameQueue frame_queue;
 static FrameQueue frame_queue;
 #endif
 static volatile uint8_t system_running = 1;  /* 急停标志 */
+#if defined(MCU_KEIL) || defined(MCU_STM32)
 static volatile uint32_t tick_counter = 0;   /* 2ms tick 计数 */
+#endif
 
 /* ---- 帧就绪回调: 主循环里 protocol_feed 凑满合法帧后调用，不在 ISR 中 ---- */
 static void on_frame_received(const FrameData* data) {
@@ -76,7 +78,9 @@ void T0_ISR(void) ISR_T0 {
     TH0 = 0xF8;
     TL0 = 0xCD;
     led_scan_row();
+#ifdef MCU_KEIL
     tick_counter++;
+#endif
 }
 
 /*
