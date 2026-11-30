@@ -43,3 +43,20 @@ add_executable(test_firmware_protocol
 target_compile_definitions(test_firmware_protocol PRIVATE MCU_HOST_TEST)
 target_include_directories(test_firmware_protocol PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../firmware)
 add_test(NAME test_firmware_protocol COMMAND test_firmware_protocol)
+
+# MCU-08A-L1: real firmware/main.c with test-only HAL, real protocol/queue/LED.
+add_executable(test_firmware_estop
+    test_firmware_estop.c
+    ../firmware/protocol.c
+    ../firmware/queue.c
+    ../firmware/led_matrix.c)
+target_compile_definitions(test_firmware_estop PRIVATE MCU_HOST_TEST)
+target_include_directories(test_firmware_estop PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../firmware)
+add_test(NAME mcu08a_estop_idle COMMAND test_firmware_estop idle)
+add_test(NAME mcu08a_estop_sticky COMMAND test_firmware_estop sticky)
+foreach(case IN ITEMS before_uart before_ack continuous_uart)
+    add_test(NAME mcu08a_xfail_${case} COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/check_mcu08a_xfail.py
+        $<TARGET_FILE:test_firmware_estop> ${case})
+    set_tests_properties(mcu08a_xfail_${case} PROPERTIES LABELS "mcu08a-known-race")
+endforeach()
