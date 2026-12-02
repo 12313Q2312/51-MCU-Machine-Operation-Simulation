@@ -60,3 +60,21 @@ foreach(case IN ITEMS before_uart before_ack continuous_uart)
         $<TARGET_FILE:test_firmware_estop> ${case})
     set_tests_properties(mcu08a_xfail_${case} PROPERTIES LABELS "mcu08a-known-race")
 endforeach()
+
+# MCU-08A-L3A host-only output trace and deterministic fault/order exploration.
+add_executable(test_firmware_estop_l3a
+    test_firmware_estop_l3a.c
+    mcu08a_uart_macro.c
+    ../firmware/protocol.c
+    ../firmware/queue.c
+    ../firmware/led_matrix.c)
+target_compile_definitions(test_firmware_estop_l3a PRIVATE MCU_HOST_TEST)
+target_include_directories(test_firmware_estop_l3a PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../firmware ${CMAKE_CURRENT_SOURCE_DIR}/mcu08a_8052)
+add_test(NAME mcu08a_l3a_scan_before_stop COMMAND test_firmware_estop_l3a scan_before_stop)
+foreach(case IN ITEMS tx_block_first tx_block_second scan_after_stop stop_after_blank stop_after_col)
+    add_test(NAME mcu08a_l3a_xfail_${case} COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/check_mcu08a_xfail.py
+        $<TARGET_FILE:test_firmware_estop_l3a> ${case})
+    set_tests_properties(mcu08a_l3a_xfail_${case} PROPERTIES LABELS "mcu08a-known-race")
+endforeach()
